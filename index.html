@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ingredient Functionality Matrix — Emulsifying × Gelling</title>
+<style>
+  :root{
+    --bg:#faf9f5; --surface:#ffffff; --border:#e4e2d9; --border-strong:#c9c7bd;
+    --text:#1f1e1b; --text2:#6b6a63; --muted:#93918a; --accent:#185fa5;
+    --protein:#2a78d6; --poly:#1baf7a; --synth:#eb6834; --ferment:#7f77dd; --user:#d4537e;
+    --radius:8px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#26251f; --surface:#302f28; --border:#403f37; --border-strong:#54534a;
+      --text:#f2f1ea; --text2:#b8b6ab; --muted:#8a887f; }
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.55; -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1080px; margin:0 auto; padding:28px 20px 60px;}
+  h1{font-size:22px; font-weight:600; margin:0 0 4px;}
+  .sub{color:var(--text2); font-size:14px; margin:0 0 24px;}
+  .panel{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin-bottom:20px;}
+  label{font-size:12px; color:var(--text2); display:block; margin-bottom:4px;}
+  input, select{font-size:14px; padding:8px 10px; border:1px solid var(--border-strong); border-radius:var(--radius);
+    background:var(--bg); color:var(--text); height:38px; width:100%;}
+  input:focus, select:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(24,95,165,.15);}
+  button{font-size:14px; padding:8px 14px; border:1px solid var(--border-strong); border-radius:var(--radius);
+    background:var(--surface); color:var(--text); height:38px; cursor:pointer; white-space:nowrap;}
+  button:hover{background:var(--bg); border-color:var(--accent);}
+  button.primary{background:var(--accent); color:#fff; border-color:var(--accent);}
+  button.primary:hover{opacity:.9;}
+  .addgrid{display:grid; grid-template-columns:1.6fr 1fr 1fr 1.1fr auto; gap:10px; align-items:end;}
+  .toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px;}
+  .toolbar .grow{flex:1; min-width:160px;}
+  .legend{display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:var(--text2); margin:2px 0 12px;}
+  .legend span{display:flex; align-items:center; gap:6px;}
+  .dot{width:11px; height:11px; border-radius:50%;}
+  .chartbox{position:relative; width:100%; height:640px;}
+  .note{font-size:13px; color:var(--text2); margin-top:12px; min-height:18px;}
+  .note b{color:var(--text);}
+  table{width:100%; border-collapse:collapse; font-size:13px; margin-top:8px;}
+  th,td{text-align:left; padding:7px 8px; border-bottom:1px solid var(--border);}
+  th{color:var(--text2); font-weight:500; font-size:12px; position:sticky; top:0; background:var(--surface);}
+  td.num{text-align:center; font-variant-numeric:tabular-nums;}
+  .tablewrap{max-height:340px; overflow:auto; border:1px solid var(--border); border-radius:var(--radius);}
+  .pill{display:inline-block; font-size:11px; padding:2px 8px; border-radius:20px;}
+  .pill.protein{background:rgba(42,120,214,.15); color:var(--protein);}
+  .pill.poly{background:rgba(27,175,122,.15); color:var(--poly);}
+  .pill.synth{background:rgba(235,104,52,.15); color:var(--synth);}
+  .pill.ferment{background:rgba(127,119,221,.15); color:var(--ferment);}
+  .pill.user{background:rgba(212,83,126,.15); color:var(--user);}
+  .del{color:var(--muted); cursor:pointer; border:none; background:none; height:auto; padding:2px 6px;}
+  .del:hover{color:var(--synth);}
+  .footer{font-size:12px; color:var(--muted); margin-top:8px;}
+  .quad{font-size:12px; color:var(--muted); margin-top:6px;}
+  details.about{background:var(--surface); border:1px solid var(--border); border-radius:12px; margin-bottom:20px; padding:0;}
+  details.about summary{cursor:pointer; padding:14px 20px; font-size:14px; font-weight:500; color:var(--text); list-style:none; display:flex; align-items:center; gap:8px;}
+  details.about summary::-webkit-details-marker{display:none;}
+  details.about summary::before{content:"\25B8"; color:var(--muted); transition:transform .15s;}
+  details.about[open] summary::before{transform:rotate(90deg);}
+  details.about .body{padding:0 20px 18px; font-size:13.5px; color:var(--text2); line-height:1.6;}
+  details.about .body p{margin:0 0 10px;}
+  details.about .body b{color:var(--text);}
+  .scoretbl{width:100%; border-collapse:collapse; font-size:12.5px; margin:6px 0 12px;}
+  .scoretbl td, .scoretbl th{padding:5px 8px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top;}
+  .scoretbl th{color:var(--text2); font-weight:500;}
+  .scoretbl td.s{text-align:center; font-weight:600; width:34px; color:var(--text);}
+  .rlist{margin:0; padding-left:18px;}
+  .rlist li{margin-bottom:6px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Ingredient functionality matrix</h1>
+  <p class="sub">Emulsifying (X) vs gelling (Y) on a 0–5 scale. Add ingredients, compare against known market benchmarks, filter by class, and export for the team.</p>
+
+  <details class="about">
+    <summary>About the 0–5 scale — why we score this way</summary>
+    <div class="body">
+      <p>The 0–5 scale is a <b>standardized, comparative framework</b> that turns complex quantitative and qualitative data from literature and patents into an accessible format for ingredient selection, formulation, and communication. It ranks ingredients <b>relative to one another</b> by the breadth and consistency of supporting evidence, rather than as absolute values.</p>
+
+      <table class="scoretbl">
+        <thead><tr><th class="s">Score</th><th>Meaning</th><th>Rationale</th></tr></thead>
+        <tbody>
+          <tr><td class="s">5</td><td>Excellent, widely used</td><td>Consistently top-performing across many applications and studies</td></tr>
+          <tr><td class="s">4</td><td>Very good, strong effect</td><td>Strong effect in many, but not all, systems</td></tr>
+          <tr><td class="s">3</td><td>Good, moderate effect</td><td>Moderate, often application-dependent effect</td></tr>
+          <tr><td class="s">2</td><td>Weak to moderate</td><td>Limited or secondary role, sometimes synergistic</td></tr>
+          <tr><td class="s">1</td><td>Minimal</td><td>Only in specific systems or with synergy</td></tr>
+          <tr><td class="s">0</td><td>Negligible / none</td><td>No meaningful effect in food systems</td></tr>
+        </tbody>
+      </table>
+
+      <p><b>Why a comparative scale:</b></p>
+      <ul class="rlist">
+        <li><b>Techno-functional relevance.</b> Emulsifying and gelling are key attributes for application suitability. Absolute lab values (EAI, emulsion stability, minimum gelling concentration, gel strength) vary with source, processing, concentration, and matrix — so an ordinal scale lets you benchmark ingredients against each other consistently.</li>
+        <li><b>Synthesis of evidence.</b> The scale converts empirical measurements and comparative studies (from both literature and patents) into a semi-quantitative ranking based on the strength and consistency of evidence, not isolated results.</li>
+        <li><b>Practicality and communication.</b> A concise 0–5 summary supports rapid decisions and clear communication of relative strengths and limits across the team.</li>
+        <li><b>Application-dependence.</b> Scores are relative to established benchmarks (egg white, casein, commercial emulsifiers) and may shift with formulation, pH, ionic strength, and temperature — they are not absolute.</li>
+        <li><b>Scientific and regulatory alignment.</b> Mirrors how permitted agents are listed and compared qualitatively for practical guidance.</li>
+        <li><b>Methodological basis.</b> Grounded in direct assays (droplet size, gel strength, rheology), comparative reviews, and patent claims demonstrating improvement over benchmarks.</li>
+      </ul>
+      <p style="color:var(--muted); font-size:12.5px; margin-bottom:0;">In short: scores reflect <b>relative, evidence-weighted potential</b> — a practical guide for selection and formulation, not a fixed lab value for any single system.</p>
+    </div>
+  </details>
+
+  <details class="about" id="sheetPanel">
+    <summary>Shared team list — load from Google Sheet</summary>
+    <div class="body">
+      <p style="margin-bottom:12px;">Keep the team's master list in a Google Sheet with columns <b>name, class, emulsifying, gelling, notes</b>. In the sheet: <b>File → Share → Publish to web → choose the tab → CSV → Publish</b>, then paste the link below. Everyone edits shared data in the sheet; this tool reads and plots the current list. Local add/edit/delete stays on your machine only.</p>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input id="sheetUrl" type="text" placeholder="https://docs.google.com/spreadsheets/…/pub?gid=0&single=true&output=csv" style="flex:1; min-width:220px;" />
+        <button class="primary" id="loadSheetBtn">Load</button>
+        <button id="reloadSheetBtn" title="Re-pull latest from the sheet">Reload</button>
+      </div>
+      <p id="sheetStatus" style="font-size:12.5px; color:var(--text2); margin:10px 0 0; min-height:16px;"></p>
+      <p style="font-size:12px; color:var(--muted); margin:6px 0 0;">Note: the published CSV is readable by anyone with the link and refreshes every few minutes on Google's side, so allow a short delay after edits. Class values must be one of: protein, poly, synth, ferment, user.</p>
+    </div>
+  </details>
+
+  <div class="panel">
+    <div class="addgrid">
+      <div>
+        <label>Ingredient name</label>
+        <input id="nm" type="text" placeholder="e.g. Modified pea protein" />
+      </div>
+      <div>
+        <label>Emulsifying (X) 0–5</label>
+        <input id="ex" type="number" min="0" max="5" step="0.1" placeholder="0–5" />
+      </div>
+      <div>
+        <label>Gelling (Y) 0–5</label>
+        <input id="gy" type="number" min="0" max="5" step="0.1" placeholder="0–5" />
+      </div>
+      <div>
+        <label>Class</label>
+        <select id="cl">
+          <option value="user">My input</option>
+          <option value="protein">Protein</option>
+          <option value="poly">Polysaccharide</option>
+          <option value="synth">Synthetic</option>
+          <option value="ferment">Fermented</option>
+        </select>
+      </div>
+      <button class="primary" id="addBtn">+ Add</button>
+    </div>
+    <p class="note" id="near"></p>
+  </div>
+
+  <div class="panel">
+    <div class="toolbar">
+      <div class="grow">
+        <input id="search" type="text" placeholder="Search ingredient…" />
+      </div>
+      <select id="filter" style="width:auto; min-width:170px;">
+        <option value="all">All classes</option>
+        <option value="protein">Protein</option>
+        <option value="poly">Polysaccharide</option>
+        <option value="synth">Synthetic</option>
+        <option value="ferment">Fermented</option>
+        <option value="user">My input</option>
+      </select>
+      <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text2); margin:0;">
+        <input id="showLabels" type="checkbox" checked style="width:auto; height:auto;" /> Show labels
+      </label>
+      <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text2); margin:0;">
+        <input id="onlySelected" type="checkbox" style="width:auto; height:auto;" /> Plot only selected
+      </label>
+      <button id="csvBtn">Export CSV</button>
+      <button id="importBtn">Import CSV</button>
+      <input id="fileIn" type="file" accept=".csv" style="display:none;" />
+      <button id="resetBtn">Reset data</button>
+    </div>
+
+    <div class="legend">
+      <span><span class="dot" style="background:var(--protein)"></span>Protein</span>
+      <span><span class="dot" style="background:var(--poly)"></span>Polysaccharide</span>
+      <span><span class="dot" style="background:var(--synth)"></span>Synthetic</span>
+      <span><span class="dot" style="background:var(--ferment)"></span>Fermented</span>
+      <span><span class="dot" style="background:var(--user)"></span>My input</span>
+    </div>
+
+    <div class="chartbox">
+      <canvas id="mx" role="img" aria-label="Scatter plot of food ingredients by emulsifying and gelling score"></canvas>
+      <div id="emptyMsg" style="display:none; position:absolute; inset:0; align-items:center; justify-content:center; text-align:center; color:var(--muted); font-size:14px; pointer-events:none; padding:20px;">
+        Plot is cleared. Select ingredients (click a table row below, or turn this mode off) to plot them.
+      </div>
+    </div>
+    <p class="quad">Click any point to select it (click again to deselect). Hover for scores and notes. Use “Plot only selected” to clear the plot and show just your picks.</p>
+    <div id="selbar" style="display:none; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; padding:10px 14px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius);">
+      <span id="selcount" style="font-size:13px; color:var(--text);"></span>
+      <span id="selnames" style="font-size:12.5px; color:var(--text2); flex:1; min-width:120px;"></span>
+      <button id="delSelBtn" style="border-color:var(--user); color:var(--user);">Delete selected</button>
+      <button id="clearSelBtn">Clear selection</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="tablewrap">
+      <table id="tbl">
+        <thead><tr><th>Ingredient</th><th>Class</th><th class="num">Emul (X)</th><th class="num">Gel (Y)</th><th>Notes</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="footer">Scores are literature/patent-informed comparative estimates on a 0–5 sensory scale (ranges shown as midpoints), not absolute lab values. Replace with your own EAI / gel-strength measurements as you generate them. Data is stored in this file's session only — use Export CSV to save and share.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const COLORS = {protein:'#2a78d6', poly:'#1baf7a', synth:'#eb6834', ferment:'#7f77dd', user:'#d4537e'};
+const CLASS_LABEL = {protein:'Protein', poly:'Polysaccharide', synth:'Synthetic', ferment:'Fermented', user:'My input'};
+
+// x = emulsifying, y = gelling. Ranges from source converted to midpoints.
+const SEED = [
+  {n:"Lecithin (soy/egg)", x:5.0, y:1.1, c:"protein", note:"Phospholipid; outstanding emulsifier, minimal gelling"},
+  {n:"Mono- & diglycerides", x:4.9, y:1.0, c:"synth", note:"Potent emulsifier; negligible gelling"},
+  {n:"Polysorbate 80", x:4.8, y:0.7, c:"synth", note:"Very stable emulsions, no gelling"},
+  {n:"Polyglycerol polyricinoleate", x:4.7, y:0.6, c:"synth", note:"Strong emulsifier, no gelling"},
+  {n:"Sodium stearoyl lactylate", x:4.6, y:0.8, c:"synth", note:"Dough conditioner, strong emulsifier"},
+  {n:"DATEM", x:4.5, y:0.7, c:"synth", note:"Used in bread, strong emulsifier"},
+  {n:"Ammonium phosphatide", x:4.5, y:0.6, c:"synth", note:"Chocolate emulsifier"},
+  {n:"Sucrose esters", x:4.4, y:0.8, c:"synth", note:"Versatile emulsifier"},
+  {n:"Sorbitan monostearate", x:4.3, y:0.7, c:"synth", note:"Non-ionic emulsifier"},
+  {n:"Casein (milk protein)", x:4.3, y:2.2, c:"protein", note:"Strong emulsifier, moderate gelling"},
+  {n:"Sodium caseinate", x:4.2, y:2.5, c:"protein", note:"Solubilized casein; strong emulsifier, moderate gelling"},
+  {n:"Whey protein isolate", x:4.2, y:2.1, c:"protein", note:"Good emulsifier, weak-moderate gel"},
+  {n:"Soy protein isolate", x:4.1, y:3.0, c:"protein", note:"Strong emulsifier, moderate gelling"},
+  {n:"Pea protein isolate", x:4.0, y:2.8, c:"protein", note:"Good emulsifier, moderate gelling"},
+  {n:"Wheat gluten", x:3.8, y:4.0, c:"protein", note:"Moderate emulsifier, strong gelling"},
+  {n:"Egg white", x:3.7, y:5.0, c:"protein", note:"Forms strong irreversible gels"},
+  {n:"Gelatin", x:2.0, y:5.0, c:"protein", note:"Weak emulsifier, strong thermoreversible gels"},
+  {n:"Potato protein", x:3.7, y:3.5, c:"protein", note:"Good emulsifier, moderate gelling"},
+  {n:"Chickpea protein isolate", x:3.7, y:2.7, c:"protein", note:"Good emulsifier, moderate gelling"},
+  {n:"Faba bean protein", x:3.6, y:2.6, c:"protein", note:"Moderate emulsifier/gelling"},
+  {n:"Lentil protein concentrate", x:3.6, y:2.5, c:"protein", note:"Moderate emulsifier/gelling"},
+  {n:"Lupin protein", x:3.5, y:2.6, c:"protein", note:"Moderate emulsifier/gelling"},
+  {n:"Rice protein", x:3.2, y:2.0, c:"protein", note:"Moderate emulsifier, weak gelling"},
+  {n:"Insect protein isolate", x:3.2, y:2.5, c:"protein", note:"Moderate emulsifier/gelling"},
+  {n:"Yeast protein", x:2.8, y:1.5, c:"ferment", note:"Moderate emulsifier, weak gelling"},
+  {n:"Mycoprotein (Fusarium)", x:2.7, y:2.7, c:"ferment", note:"Moderate emulsifier/gelling"},
+  {n:"Precision-fermented protein", x:4.0, y:3.5, c:"ferment", note:"Customizable functionality"},
+  {n:"Protein hydrolysates", x:3.5, y:1.8, c:"protein", note:"Improved emulsifying, weak gelling"},
+  {n:"Carrageenan", x:1.0, y:5.0, c:"poly", note:"Poor emulsifier, excellent gelling"},
+  {n:"Agar", x:1.0, y:5.0, c:"poly", note:"Poor emulsifier, strong brittle gels"},
+  {n:"Alginate", x:1.0, y:5.0, c:"poly", note:"Poor emulsifier, strong elastic gels"},
+  {n:"Xanthan gum", x:1.0, y:4.0, c:"ferment", note:"Microbial; strong gelling/thickening"},
+  {n:"Gellan gum", x:1.0, y:5.0, c:"ferment", note:"Microbial; strong brittle gels"},
+  {n:"Guar gum", x:1.0, y:2.0, c:"poly", note:"Thickener, minimal emulsifying/gelling"},
+  {n:"Locust bean gum", x:1.0, y:2.5, c:"poly", note:"Synergistic gelling with others"},
+  {n:"Pectin", x:1.0, y:4.5, c:"poly", note:"Poor emulsifier, strong gelling"},
+  {n:"Starch (native)", x:1.2, y:3.0, c:"poly", note:"Weak emulsifier, moderate gelling"},
+  {n:"Modified starch", x:2.0, y:4.0, c:"synth", note:"Improved emulsifying/gelling"},
+  {n:"Methylcellulose", x:2.0, y:4.5, c:"synth", note:"Moderate emulsifier, excellent gelling"},
+  {n:"Carboxymethylcellulose (CMC)", x:2.0, y:3.0, c:"synth", note:"Moderate emulsifier, strong thickening"},
+  {n:"Hydroxypropylmethylcellulose", x:2.0, y:3.5, c:"synth", note:"Moderate emulsifier, strong thickening"},
+  {n:"Gum arabic", x:3.0, y:1.0, c:"poly", note:"Good beverage emulsifier, weak gelling"},
+  {n:"Konjac glucomannan", x:1.0, y:4.5, c:"poly", note:"Poor emulsifier, strong gelling"},
+  {n:"Chitosan", x:1.0, y:3.5, c:"poly", note:"Poor emulsifier, moderate gelling"},
+  {n:"Pullulan", x:1.5, y:2.0, c:"ferment", note:"Weak emulsifier/gelling"},
+  {n:"Biopolymer PS-87", x:1.0, y:5.0, c:"ferment", note:"Strong gelling/thickening"},
+  {n:"Saponins", x:2.5, y:0.5, c:"poly", note:"Moderate emulsifier, no gelling"},
+  {n:"Microcrystalline cellulose", x:1.0, y:2.0, c:"synth", note:"Weak emulsifier, weak gelling"},
+  {n:"Fermented protein matrix", x:3.8, y:4.5, c:"ferment", note:"Fermentation enhances gelling/emulsifying"},
+  {n:"Edible insect hydrolysate", x:3.0, y:1.5, c:"protein", note:"Moderate emulsifier, weak gelling"},
+  {n:"Plasma protein (porcine)", x:3.5, y:4.0, c:"protein", note:"Good emulsifier, strong gelling"},
+  {n:"Blood albumin", x:3.0, y:3.5, c:"protein", note:"Moderate emulsifier/gelling"},
+  {n:"Whole egg powder", x:3.5, y:4.5, c:"protein", note:"Moderate emulsifier, strong gelling"},
+  {n:"Plant serpins", x:2.8, y:2.5, c:"protein", note:"Egg white replacer, moderate emulsifier/gelling"}
+];
+
+let _nextId = 0;
+function withId(d){ return {...d, id: 'ing_' + (_nextId++)}; }
+let data = SEED.map(withId);
+let selected = new Set();
+
+const el = document.getElementById('mx');
+let chart;
+
+function build(){
+  const filt = document.getElementById('filter').value;
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const onlySel = document.getElementById('onlySelected').checked;
+  const groups = {protein:[], poly:[], synth:[], ferment:[], user:[]};
+  data.forEach(d=>{
+    if(onlySel && !selected.has(d.id)) return;
+    if(filt!=='all' && d.c!==filt) return;
+    if(q && !d.n.toLowerCase().includes(q)) return;
+    groups[d.c].push({x:d.x, y:d.y, n:d.n, note:d.note, id:d.id});
+  });
+  const datasets = Object.keys(groups).map(k=>({
+    label: CLASS_LABEL[k],
+    data: groups[k],
+    backgroundColor: COLORS[k],
+    pointRadius: (ctx)=>{ const p=ctx.raw; const sel=p&&selected.has(p.id); return sel?9:(k==='user'?7:5); },
+    pointHoverRadius: (ctx)=>{ const p=ctx.raw; const sel=p&&selected.has(p.id); return sel?11:(k==='user'?9:7); },
+    pointBorderColor: (ctx)=>{ const p=ctx.raw; if(p&&selected.has(p.id)) return '#111'; return k==='user'?'#ffffff':'transparent'; },
+    pointBorderWidth: (ctx)=>{ const p=ctx.raw; if(p&&selected.has(p.id)) return 2.5; return k==='user'?1.5:0; },
+    clip: false
+  }));
+
+  if(chart) chart.destroy();
+  chart = new Chart(el, {
+    type:'scatter',
+    data:{ datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, layout:{padding:18},
+      onClick:(evt, els)=>{
+        if(!els.length) return;
+        const e=els[0];
+        const ds=chart.data.datasets[e.datasetIndex];
+        const pt=ds && ds.data[e.index];
+        if(!pt || pt.id===undefined) return;
+        if(selected.has(pt.id)) selected.delete(pt.id); else selected.add(pt.id);
+        requestAnimationFrame(build);
+      },
+      onHover:(evt, els)=>{
+        const t = evt && evt.native && evt.native.target;
+        if(t) t.style.cursor = els.length ? 'pointer' : 'default';
+      },
+      scales:{
+        x:{ min:0, max:5, title:{display:true, text:'Emulsifying score (X)', color:'#93918a', font:{size:13}},
+            ticks:{color:'#93918a', stepSize:1}, grid:{color:'rgba(147,145,138,.18)'} },
+        y:{ min:0, max:5, title:{display:true, text:'Gelling score (Y)', color:'#93918a', font:{size:13}},
+            ticks:{color:'#93918a', stepSize:1}, grid:{color:'rgba(147,145,138,.18)'} }
+      },
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{
+          title:(items)=> items[0].raw.n,
+          label:(c)=> `emul ${c.raw.x} · gel ${c.raw.y}`,
+          afterLabel:(c)=> c.raw.note || ''
+        }}
+      }
+    },
+    plugins:[{
+      id:'lbl',
+      afterDatasetsDraw(c){
+        if(!document.getElementById('showLabels').checked) return;
+        const ctx=c.ctx; ctx.save();
+        ctx.font='10.5px -apple-system,sans-serif';
+        const textColor = getComputedStyle(document.body).getPropertyValue('--text2') || '#666';
+        const area=c.chartArea;
+        const placed=[];
+        const overlaps=(b)=> placed.some(p=> b.x < p.x+p.w+3 && b.x+b.w+3 > p.x && b.y < p.y+p.h+2 && b.y+b.h+2 > p.y);
+        const items=[];
+        c.data.datasets.forEach((ds,di)=>{
+          const meta=c.getDatasetMeta(di);
+          if(meta.hidden) return;
+          meta.data.forEach((pt,i)=>{
+            items.push({name:ds.data[i].n, px:pt.x, py:pt.y, color:ds.backgroundColor});
+          });
+        });
+        items.forEach(it=>{
+          const w=ctx.measureText(it.name).width, h=11;
+          let best=null;
+          for(let r=0; r<=140 && !best; r+=6){
+            const steps = r===0 ? 1 : Math.max(8, Math.round(r/3));
+            for(let s=0; s<steps; s++){
+              const ang = (s/steps)*Math.PI*2 + r*0.5;
+              const lx = it.px + 9 + Math.cos(ang)*r;
+              const ly = it.py + Math.sin(ang)*r;
+              const box={x:lx, y:ly-h+2, w:w, h:h};
+              if(box.x<area.left||box.x+w>area.right||box.y<area.top||box.y+h>area.bottom) continue;
+              if(!overlaps(box)){ best={lx:lx, ly:ly, box:box}; break; }
+            }
+          }
+          if(!best){ const lx=it.px+9, ly=it.py+3; best={lx:lx, ly:ly, box:{x:lx,y:ly-h+2,w:w,h:h}}; }
+          placed.push(best.box);
+          const dist=Math.hypot(best.lx-(it.px+9), best.ly-it.py);
+          if(dist>14){
+            ctx.strokeStyle='rgba(147,145,138,.5)'; ctx.lineWidth=0.6;
+            ctx.beginPath(); ctx.moveTo(it.px, it.py); ctx.lineTo(best.lx-2, best.ly-3); ctx.stroke();
+          }
+          ctx.fillStyle=textColor;
+          ctx.fillText(it.name, best.lx, best.ly);
+        });
+        ctx.restore();
+      }
+    }]
+  });
+  renderTable();
+  updateSelBar();
+  const plotted = Object.values(groups).reduce((s,g)=>s+g.length,0);
+  const em=document.getElementById('emptyMsg');
+  em.style.display = (plotted===0) ? 'flex' : 'none';
+}
+
+function updateSelBar(){
+  const bar=document.getElementById('selbar');
+  const ids=[...selected].filter(id=> data.some(d=>d.id===id));
+  selected = new Set(ids);
+  if(!ids.length){ bar.style.display='none'; return; }
+  bar.style.display='flex';
+  const names = ids.map(id=> (data.find(d=>d.id===id)||{}).n).filter(Boolean);
+  document.getElementById('selcount').textContent = ids.length + (ids.length===1?' selected':' selected');
+  document.getElementById('selnames').textContent = names.join(', ');
+}
+
+function renderTable(){
+  const filt = document.getElementById('filter').value;
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const tb = document.querySelector('#tbl tbody');
+  tb.innerHTML='';
+  data.forEach((d)=>{
+    if(filt!=='all' && d.c!==filt) return;
+    if(q && !d.n.toLowerCase().includes(q)) return;
+    const tr=document.createElement('tr');
+    if(selected.has(d.id)) tr.style.background='rgba(212,83,126,.12)';
+    tr.style.cursor='pointer';
+    tr.innerHTML = `<td>${d.n}</td>
+      <td><span class="pill ${d.c}">${CLASS_LABEL[d.c]}</span></td>
+      <td class="num">${d.x}</td><td class="num">${d.y}</td>
+      <td style="color:var(--text2)">${d.note||''}</td>
+      <td><button class="del" data-id="${d.id}" title="Remove">✕</button></td>`;
+    tr.addEventListener('click', (e)=>{
+      if(e.target.classList.contains('del')) return;
+      if(selected.has(d.id)) selected.delete(d.id); else selected.add(d.id);
+      build();
+    });
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('.del').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const id=b.dataset.id;
+      data = data.filter(d=>d.id!==id);
+      selected.delete(id);
+      build();
+    });
+  });
+}
+
+document.getElementById('addBtn').addEventListener('click', ()=>{
+  const n=document.getElementById('nm').value.trim();
+  let x=parseFloat(document.getElementById('ex').value);
+  let y=parseFloat(document.getElementById('gy').value);
+  const c=document.getElementById('cl').value;
+  if(!n || isNaN(x) || isNaN(y)){ return; }
+  x=Math.max(0,Math.min(5,x)); y=Math.max(0,Math.min(5,y));
+  data.push(withId({n,x,y,c,note:'Added by user'}));
+  // nearest existing ingredient
+  let best=null,bd=Infinity;
+  data.forEach(s=>{ if(s.n===n && s.x===x && s.y===y) return;
+    const dd=Math.hypot(s.x-x, s.y-y); if(dd<bd){bd=dd; best=s;} });
+  document.getElementById('near').innerHTML = best
+    ? `<b>${n}</b> sits closest to <b>${best.n}</b> (${CLASS_LABEL[best.c]}) — matrix distance ${bd.toFixed(2)}, so comparable functionality.`
+    : '';
+  document.getElementById('nm').value=''; document.getElementById('ex').value=''; document.getElementById('gy').value='';
+  build();
+});
+
+document.getElementById('filter').addEventListener('change', build);
+document.getElementById('search').addEventListener('input', build);
+document.getElementById('showLabels').addEventListener('change', build);
+document.getElementById('onlySelected').addEventListener('change', build);
+
+document.getElementById('delSelBtn').addEventListener('click', ()=>{
+  if(!selected.size) return;
+  data = data.filter(d=> !selected.has(d.id));
+  selected.clear();
+  build();
+});
+document.getElementById('clearSelBtn').addEventListener('click', ()=>{
+  selected.clear();
+  build();
+});
+
+document.getElementById('csvBtn').addEventListener('click', ()=>{
+  const rows=[['name','class','emulsifying','gelling','notes']];
+  data.forEach(d=> rows.push([d.n, d.c, d.x, d.y, (d.note||'').replace(/"/g,'""')]));
+  const csv=rows.map(r=> r.map(v=> /[",\n]/.test(''+v)?`"${v}"`:v).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='ingredient-matrix.csv'; a.click();
+});
+
+document.getElementById('importBtn').addEventListener('click', ()=> document.getElementById('fileIn').click());
+function parseCsv(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  const parsed=[];
+  for(let i=1;i<lines.length;i++){
+    const m=lines[i].match(/("([^"]|"")*"|[^,]*)(,|$)/g);
+    if(!m) continue;
+    const cells=m.map(s=>s.replace(/,$/,'').replace(/^"|"$/g,'').replace(/""/g,'"'));
+    if(cells.length<4 || !cells[0]) continue;
+    const cls=['protein','poly','synth','ferment','user'].includes((cells[1]||'').trim())?cells[1].trim():'protein';
+    parsed.push(withId({n:cells[0].trim(), c:cls, x:Math.max(0,Math.min(5,parseFloat(cells[2])||0)),
+      y:Math.max(0,Math.min(5,parseFloat(cells[3])||0)), note:(cells[4]||'').trim()}));
+  }
+  return parsed;
+}
+
+document.getElementById('fileIn').addEventListener('change', (e)=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const parsed=parseCsv(r.result);
+    if(parsed.length){ data=parsed; selected.clear(); build(); }
+  };
+  r.readAsText(f);
+});
+
+function normalizeSheetUrl(u){
+  u=(u||'').trim();
+  return u;
+}
+async function loadSheet(url){
+  const status=document.getElementById('sheetStatus');
+  url=normalizeSheetUrl(url);
+  if(!url){ status.textContent='Paste a published-CSV link first.'; return; }
+  status.textContent='Loading…';
+  try{
+    const resp=await fetch(url, {cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    const text=await resp.text();
+    if(/<html/i.test(text)) throw new Error('That link returned a web page, not CSV. Use Publish to web → CSV.');
+    const parsed=parseCsv(text);
+    if(!parsed.length) throw new Error('No rows found. Check the columns: name, class, emulsifying, gelling, notes.');
+    data=parsed; selected.clear(); build();
+    lastSheetUrl=url;
+    status.textContent = 'Loaded '+parsed.length+' ingredients from the sheet · '+new Date().toLocaleTimeString();
+  }catch(err){
+    status.textContent = 'Could not load: '+err.message+' (a corporate network may also block the request).';
+  }
+}
+let lastSheetUrl='';
+document.getElementById('loadSheetBtn').addEventListener('click', ()=> loadSheet(document.getElementById('sheetUrl').value));
+document.getElementById('reloadSheetBtn').addEventListener('click', ()=> loadSheet(lastSheetUrl || document.getElementById('sheetUrl').value));
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  data = SEED.map(withId);
+  selected.clear();
+  document.getElementById('near').innerHTML='';
+  build();
+});
+
+build();
+</script>
+</body>
+</html>
